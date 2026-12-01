@@ -1,0 +1,48 @@
+name: CI
+
+# on: 就是「闹钟规则」——什么时候叫醒这台临时机器
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch: # 允许在网页上手动点一下就跑（调试用）
+
+jobs:
+  test:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest # 借一台干净的 Ubuntu，跑完销毁
+
+    # matrix：同一套步骤，用多个 Python 版本各跑一遍
+    # fail-fast: false = 某个版本挂了，别取消其他版本，一次看全所有问题
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.13 是你本地实际在用的版本，3.10 是这套代码声明支持的最低版本。
+        # 只测「你真跑的」和「最老的」，中间版本没必要重复跑。
+        python-version: ["3.10", "3.13"]
+
+    steps:
+      - name: 拉取代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: 安装依赖
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pytest
+
+      - name: 跑测试
+        run: python -m pytest -v
+
+      # 单独一步跑真实命令行：pytest 挂了也不影响这一步的执行顺序，
+      # 但两条都绿才说明「函数对」和「命令行对」都成立
+      - name: 命令行冒烟测试
+        run: |
+          python hello.py
+          python hello.py 张三 李四
+          test "$(python hello.py 张三 李四)" = "你好，张三、李四！"
