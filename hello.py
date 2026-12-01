@@ -20,8 +20,10 @@ def greet(name: str) -> str:
 
 
 def main(argv: list[str]) -> int:
-    name = argv[1] if len(argv) > 1 else ""
-    print(greet(name))
+    # 收下全部参数（argv[1:]），忽略只有空白的那些，再用顿号连成一个整体。
+    # 全部为空时 join 得到 ""，greet() 会把它当成「世界」，无需在这里特判。
+    names = [arg.strip() for arg in argv[1:] if arg.strip()]
+    print(greet("、".join(names)))
     return 0
 
 
